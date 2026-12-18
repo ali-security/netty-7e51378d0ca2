@@ -19,7 +19,6 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.handler.codec.DecoderResult;
-import io.netty.handler.codec.DecoderException;
 import io.netty.handler.codec.PrematureChannelClosureException;
 import io.netty.util.CharsetUtil;
 import org.junit.jupiter.api.Test;
@@ -669,7 +668,7 @@ public class HttpResponseDecoderTest {
         assertTrue(channel.writeInbound(Unpooled.copiedBuffer(responseStr, CharsetUtil.US_ASCII)));
         HttpResponse response = channel.readInbound();
         assertTrue(response.decoderResult().isFailure());
-        assertThat(response.decoderResult().cause()).isInstanceOf(DecoderException.class);
+        assertThat(response.decoderResult().cause(), instanceOf(ContentLengthNotAllowedException.class));
         assertFalse(channel.finish());
     }
 
@@ -679,8 +678,9 @@ public class HttpResponseDecoderTest {
                 "Content-Length: 5\r\n" +
                 "Transfer-Encoding: chunked\r\n\r\n" +
                 "0\r\n\r\n";
-        EmbeddedChannel channel = new EmbeddedChannel(new HttpResponseDecoder(
-                new HttpDecoderConfig().setUseRfc9112TransferEncoding(false)));
+        HttpResponseDecoder decoder = new HttpResponseDecoder(
+                new HttpDecoderConfig().setUseRfc9112TransferEncoding(false));
+        EmbeddedChannel channel = new EmbeddedChannel(decoder);
         assertTrue(channel.writeInbound(Unpooled.copiedBuffer(responseStr, CharsetUtil.US_ASCII)));
         HttpResponse response = channel.readInbound();
         assertFalse(response.decoderResult().isFailure());
@@ -702,7 +702,20 @@ public class HttpResponseDecoderTest {
         assertTrue(channel.writeInbound(Unpooled.copiedBuffer(responseStr, CharsetUtil.US_ASCII)));
         HttpResponse response = channel.readInbound();
         assertTrue(response.decoderResult().isFailure());
-        assertThat(response.decoderResult().cause()).isInstanceOf(DecoderException.class);
+        assertThat(response.decoderResult().cause(), instanceOf(TransferEncodingNotAllowedException.class));
+        assertFalse(channel.finish());
+    }
+
+    @Test
+    public void testChunkedNotLastInTransferEncoding() {
+        String responseStr = "HTTP/1.1 200 OK\r\n" +
+                "Transfer-Encoding: chunked, identity\r\n\r\n" +
+                "0\r\n\r\n";
+        EmbeddedChannel channel = new EmbeddedChannel(new HttpResponseDecoder());
+        assertTrue(channel.writeInbound(Unpooled.copiedBuffer(responseStr, CharsetUtil.US_ASCII)));
+        HttpResponse response = channel.readInbound();
+        assertTrue(response.decoderResult().isFailure());
+        assertThat(response.decoderResult().cause(), instanceOf(IllegalArgumentException.class));
         assertFalse(channel.finish());
     }
 

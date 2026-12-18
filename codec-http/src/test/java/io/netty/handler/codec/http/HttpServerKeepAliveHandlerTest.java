@@ -217,9 +217,9 @@ public class HttpServerKeepAliveHandlerTest {
 
     @Test
     public void testConnectionClosedWhenBothTransferEncodingAndContentLengthRfc7230() {
-        EmbeddedChannel ch = new EmbeddedChannel(
-                new HttpRequestDecoder(new HttpDecoderConfig().setUseRfc9112TransferEncoding(false)),
-                new HttpServerKeepAliveHandler());
+        HttpRequestDecoder decoder = new HttpRequestDecoder(
+                new HttpDecoderConfig().setUseRfc9112TransferEncoding(false));
+        EmbeddedChannel ch = new EmbeddedChannel(decoder, new HttpServerKeepAliveHandler());
 
         String requestStr = "POST / HTTP/1.1\r\n" +
                 "Host: example.com\r\n" +

@@ -18,12 +18,10 @@ package io.netty.handler.codec.http;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
-import io.netty.handler.codec.DecoderException;
 import io.netty.util.CharsetUtil;
 import io.netty.util.ReferenceCountUtil;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.CoreMatchers.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -193,15 +191,16 @@ public class HttpServerCodecTest {
 
         HttpRequest request = ch.readInbound();
         assertTrue(request.decoderResult().isFailure());
-        assertThat(request.decoderResult().cause()).isInstanceOf(DecoderException.class);
+        assertThat(request.decoderResult().cause(), instanceOf(ContentLengthNotAllowedException.class));
         assertFalse(ch.finishAndReleaseAll());
     }
 
     @Test
     public void testConnectionClosedAfterResponseWhenBothTransferEncodingAndContentLengthRfc7230() {
         // Leniency, or "RFC 7230" mode, can be configured but the connection is then closed after.
-        EmbeddedChannel ch = new EmbeddedChannel(new HttpServerCodec(
-                new HttpDecoderConfig().setUseRfc9112TransferEncoding(false)));
+        HttpServerCodec codec = new HttpServerCodec(
+                new HttpDecoderConfig().setUseRfc9112TransferEncoding(false));
+        EmbeddedChannel ch = new EmbeddedChannel(codec);
 
         String requestStr = "POST / HTTP/1.1\r\n" +
                 "Host: example.com\r\n" +
