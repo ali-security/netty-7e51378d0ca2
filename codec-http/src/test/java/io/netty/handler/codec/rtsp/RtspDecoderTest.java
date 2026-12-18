@@ -92,4 +92,23 @@ public class RtspDecoderTest {
 
         ch.finishAndReleaseAll();
     }
+
+    @Test
+    public void testRejectsLeadingNulInVersion() {
+        // A NUL right before the version token must not be trimmed away.
+        byte[] data = ("DESCRIBE rtsp://172.20.184.218:554/stream \u0000RTSP/1.0\r\n"
+            + "CSeq: 1\r\n\r\n")
+            .getBytes(CharsetUtil.ISO_8859_1);
+
+        EmbeddedChannel ch = new EmbeddedChannel(new RtspDecoder());
+        ch.writeInbound(Unpooled.wrappedBuffer(data));
+
+        HttpObject res = ch.readInbound();
+        assertNotNull(res);
+        assertThat(res, instanceOf(HttpRequest.class));
+        HttpRequest req = (HttpRequest) res;
+        assertFalse(req.decoderResult().isSuccess());
+
+        ch.finishAndReleaseAll();
+    }
 }
