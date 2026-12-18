@@ -24,7 +24,6 @@ import static io.netty.handler.codec.http.HttpHeaderValues.SNAPPY;
 
 import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.handler.codec.compression.Brotli;
-import io.netty.handler.codec.compression.BrotliDecoder;
 import io.netty.handler.codec.compression.ZlibCodecFactory;
 import io.netty.handler.codec.compression.ZlibWrapper;
 import io.netty.handler.codec.compression.SnappyFrameDecoder;
@@ -101,7 +100,7 @@ public class HttpContentDecompressor extends HttpContentDecoder {
         // cumulative decompressed output, mirroring the reject-on-overflow behavior of the zlib path.
         if (Brotli.isAvailable() && BR.contentEqualsIgnoreCase(contentEncoding)) {
             return new EmbeddedChannel(ctx.channel().id(), ctx.channel().metadata().hasDisconnect(),
-              ctx.channel().config(), new BrotliDecoder(),
+              ctx.channel().config(), new HttpBrotliDecoder(),
               new HttpDecompressionAllocationGuard(maxAllocation));
         }
 
